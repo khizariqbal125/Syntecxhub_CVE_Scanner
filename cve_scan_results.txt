@@ -1,0 +1,5 @@
+Scan Report for 192.168.56.103
+[+] Port: 21 | State: open | Service: vsftpd | Version: 2.3.4
+[+] Port: 22 | State: open | Service: OpenSSH | Version: 4.7p1 Debian 8ubuntu1
+[+] Port: 80 | State: open | Service: Apache httpd | Version: 2.2.8
+[+] Port: 443 | State: filtered | Service:  | Version: 

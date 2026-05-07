@@ -1,0 +1,61 @@
+import nmap
+import requests
+import json
+
+def check_cve(service, version):
+    """CIRCL CVE API ka use karke vulnerabilities dhoondna"""
+    if not service or not version:
+        return
+    
+    print(f"    [!] Searching CVEs for: {service} {version}...")
+    url = f"https://cve.circl.lu/api/search/{service}/{version}"
+    
+    try:
+        response = requests.get(url, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            # Agar data list hai aur khali nahi hai
+            if isinstance(data, list) and len(data) > 0:
+                print(f"    [FOUND] {len(data)} potential vulnerabilities found!")
+                for item in data[:3]:  # Sirf top 3 dikhayenge taake screen bhar na jaye
+                    print(f"      - ID: {item.get('id')} | Summary: {item.get('summary')[:50]}...")
+            else:
+                print("    [SAFE] No direct CVE matches found for this version.")
+    except Exception as e:
+        print(f"    [ERROR] Could not connect to CVE database: {e}")
+
+def scan_target(target_ip):
+    nm = nmap.PortScanner()
+    print(f"\n[*] Starting Scan on: {target_ip}")
+    print("-" * 50)
+    
+    # -sV flag services ka version maloom karne ke liye hai
+    nm.scan(target_ip, '21,22,80,443', '-sV')
+    
+    report = f"Scan Report for {target_ip}\n"
+    
+    for host in nm.all_hosts():
+        for proto in nm[host].all_protocols():
+            ports = nm[host][proto].keys()
+            for port in ports:
+                service = nm[host][proto][port]['product']
+                version = nm[host][proto][port]['version']
+                state = nm[host][proto][port]['state']
+                
+                info = f"[+] Port: {port} | State: {state} | Service: {service} | Version: {version}"
+                print(info)
+                report += info + "\n"
+                
+                # Agar version mil jaye toh CVE check karo
+                if version:
+                    check_cve(service, version)
+    
+    # Results ko file mein save karna (Task Requirement)
+    with open("cve_scan_results.txt", "w") as f:
+        f.write(report)
+    print(f"\n[*] Scan complete. Results saved to cve_scan_results.txt")
+
+if __name__ == "__main__":
+    print("--- Syntecxhub CVE Scanner ---")
+    target = input("Enter Target IP (e.g., 127.0.0.1 or 192.168.1.1): ")
+    scan_target(target)
